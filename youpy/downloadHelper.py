@@ -10,6 +10,13 @@ from glob import glob
 from common import console, SFX_LOC
 import tui
 
+try:
+    from youtube_transcript_api import YouTubeTranscriptApi
+    from youtube_transcript_api.formatters import SRTFormatter
+    YTA_AVAILABLE = True
+except ImportError:
+    YTA_AVAILABLE = False
+
 class ProgressBar:
     """
     Description:
@@ -199,7 +206,7 @@ class ProgressBar:
 
 
 def downloadFromYoutube(yt_opts: dict[str, object], meta: dict[str, object], file_extension: str, download_location: str,
-                         downloaded_before=False, write_desc=False) -> tuple[str, dict[str, str]] | tuple[str, str, str]:
+                         downloaded_before=False, write_desc=False, download_subtitles=False) -> tuple[str, dict[str, str]] | tuple[str, str, str]:
     """
     Description:
         Downloads a YouTube video using the provided options, updates download history database, stores the video description into a text file.
@@ -235,7 +242,7 @@ def downloadFromYoutube(yt_opts: dict[str, object], meta: dict[str, object], fil
         "subtitleslangs": ["en"], # "ar", 
         "concurrent_fragment_downloads": "5",
         "compat_opts": {"no-keep-subs"},
-        "merge_output_format": "mkv",
+        "merge_output_format": "mp4",
     }
     
     # if "postprocessor_args" not in yt_opts:
@@ -299,7 +306,45 @@ def downloadFromYoutube(yt_opts: dict[str, object], meta: dict[str, object], fil
         with open(descFullPath, "w") as f:
             f.write(f"Title: {meta['title'].encode('utf-8')}\n\nLink: {meta['webpage_url'].encode('utf-8')}\n\nDescription:\n\n{meta['description'].encode('utf-8')}") # type: ignore
     
+    if download_subtitles:
+        _downloadSubtitles(meta["id"], download_location, filename)
+    
     return (query, params)
+
+
+def _downloadSubtitles(video_id, download_location, filename):
+    """Fetches and saves subtitles using youtube-transcript-api."""
+    if not YTA_AVAILABLE:
+        console.print("[warning1]youtube-transcript-api is not available. Skipping subtitles...[/]")
+        return
+
+    try:
+        # Try to get transcripts in Traditional Chinese, Simplified Chinese, or English
+        transcript_list = YouTubeTranscriptApi().list(video_id)
+        
+        # Priority: Traditional Chinese -> Simplified Chinese -> English
+        try:
+            transcript = transcript_list.find_transcript(['zh-Hant', 'zh-TW', 'zh-HK', 'zh-Hans', 'zh-CN', 'en'])
+        except:
+            # If no priority languages, try to find the first available one
+            try:
+                transcript = next(iter(transcript_list))
+            except StopIteration:
+                console.print("[warning1]No subtitles available for this video.[/]")
+                return
+            
+        formatter = SRTFormatter()
+        srt_formatted = formatter.format_transcript(transcript.fetch())
+        
+        with open(os.path.join(download_location, f"{filename}.srt"), 'w', encoding='utf-8') as f:
+            f.write(srt_formatted)
+        console.print(f"[normal1]Subtitles downloaded: [normal2]{transcript.language}[/][/]")
+    except Exception as e:
+        # Some errors are expected (e.g. subtitles disabled)
+        if "Subtitles are disabled" in str(e) or "No transcripts were found" in str(e):
+            console.print("[warning1]Subtitles are not available for this video.[/]")
+        else:
+            console.print(f"[warning1]An error occurred while downloading subtitles: {str(e)}[/]")
 
 
 def removeDuplicateLinks(lst: list[str]) -> OrderedDict[str, None]:
@@ -399,4 +444,7 @@ def showResults(totalSize, totalDuration):
     console.print(f"[normal1]Total media size: [normal2]{format(totalSize / 1024, '.2f')+'[/] GB' if totalSize >= 1024 else format(totalSize, '.2f')+'[/] MB'}[/]")
     console.print(f"[normal1]Total duration  : {'[normal2]'+format(hours, '02')+'[/]:' if hours else ''}[normal2]{mins:02}[/]:[normal2]{secs:02}[/][/]\n")
     
-    playsound.playsound(SFX_LOC)
+    try:
+        playsound.playsound(SFX_LOC)
+    except Exception:
+        pass  # Mac 上 playsound 需要 AppKit，缺少時靜默跳過

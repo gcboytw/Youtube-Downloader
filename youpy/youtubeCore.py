@@ -8,7 +8,7 @@ import downloadHelper as dh
 import streamsHelper as sh
 
 
-def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False) -> str:
+def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, download_subtitles=False) -> str:
     """
     Description:
         Downloads a single youtube video or audio file.
@@ -50,11 +50,6 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False) -> 
     yt_extra_opts = {
         "noprogress": True,
         "progress_hooks": [dh.ProgressBar.progressBarHook],
-        "js_runtimes": {
-            "node": {
-                "executable": r"C:\Program Files\nodejs\node.exe"
-            }
-        }
     }
     dh.ProgressBar.enable_progress_bar = True
     
@@ -81,7 +76,7 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False) -> 
     # https://github.com/yt-dlp/yt-dlp/issues/630#issuecomment-893659460
     download_dict["yt_opts"] |= {"outtmpl": os.path.join(downloadLocation, "%(title)s.%(ext)s")} # type: ignore
     
-    query = dh.downloadFromYoutube(download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, result is not None, write_desc) # type: ignore
+    query = dh.downloadFromYoutube(download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, result is not None, write_desc, download_subtitles=download_subtitles) # type: ignore
     
     if len(query) == 2:
         c.execute(*query)
@@ -94,7 +89,7 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False) -> 
     return folderName
 
 
-def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_desc=False, best_audio=False, show_playlist_table=False) -> str:
+def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_desc=False, best_audio=False, show_playlist_table=False, download_subtitles=False) -> str:
     """
     Description:
         Downloads one or more videos from a youtube playlist.
@@ -120,11 +115,6 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
     yt_opts = {
         "quiet": True, 'noprogress': True,
         "consoletitle": True, "extract_flat": True,
-        "js_runtimes": {
-            "node": {
-                "executable": r"C:\Program Files\nodejs\node.exe"
-            }
-        }
     }
     
     with yt_dlp.YoutubeDL(yt_opts) as ydl:
@@ -188,11 +178,6 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
                 "postprocessor_args": [
                     "-metadata", f"comment=https://www.youtube.com/watch?v={video_id}&list={playlist_link.split('list=')[-1]}"
                 ],
-                "js_runtimes": {
-                    "node": {
-                        "executable": r"C:\Program Files\nodejs\node.exe"
-                    }
-                }
             }
             
             if best_audio:
@@ -218,7 +203,7 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
             totalDuration += download_dict["meta"]["duration"] # type: ignore
             totalSize     += download_dict["size"] # type: ignore
             
-            thread = executor.submit(dh.downloadFromYoutube, download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, downloaded_before, write_desc) # type: ignore
+            thread = executor.submit(dh.downloadFromYoutube, download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, downloaded_before, write_desc, download_subtitles=download_subtitles) # type: ignore
             downloadThreads.append(thread)
         
         dh.ProgressBar.enable_progress_bar = True
@@ -245,7 +230,7 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
     return folderName
 
 
-def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, best_audio=False) -> str:
+def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, best_audio=False, download_subtitles=False) -> str:
     """
     Description:
         Download youtube videos with the links from the specified file.
@@ -300,11 +285,6 @@ def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, 
             yt_extra_opts = {
                 "noprogress": True,
                 "progress_hooks": [dh.ProgressBar.progressBarHook],
-                "js_runtimes": {
-                    "node": {
-                        "executable": r"C:\Program Files\nodejs\node.exe"
-                    }
-                }
             }
             
             if best_audio:
@@ -330,7 +310,7 @@ def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, 
             totalDuration += download_dict["meta"]["duration"] # type:ignore
             totalSize     += download_dict["size"] # type:ignore
             
-            thread = executor.submit(dh.downloadFromYoutube, download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, result is not None, write_desc) # type:ignore
+            thread = executor.submit(dh.downloadFromYoutube, download_dict["yt_opts"], download_dict["meta"], download_dict["fileExtension"], downloadLocation, result is not None, write_desc, download_subtitles=download_subtitles) # type:ignore
             downloadThreads.append(thread)
         
         dh.ProgressBar.enable_progress_bar = True

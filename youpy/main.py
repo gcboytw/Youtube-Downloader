@@ -27,6 +27,8 @@ Options/Flags:
 
     '[normal2]-d[/]' or '[normal2]--description[/]' -> Determines whether to write the [normal2]video description[/] to a text file or not.
 
+    '[normal2]-s[/]' or '[normal2]--subtitles[/]'   -> Download the video [normal2]subtitles/transcript[/] if available.
+    
     '[normal2]-h[/]' or '[normal2]--help[/]' -> Shows this help message and exit.
 
     '[normal2]-st[/]' or '[normal2]--show-thumbnails[/]' -> Prints [normal2]video thumbnail[/] to the console.
@@ -40,6 +42,7 @@ import os
 from glob import glob
 
 sys.path.append(os.path.dirname(__file__))
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "youtube-transcript-api"))
 
 import downloadHelper as dh
 import youtubeCore as ytc
@@ -49,7 +52,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "downloads"), exist_ok=True)
 
 
-def downloadSingleFile(video_link: str, write_desc=False, best_audio=False) -> tuple[bool, str]:
+def downloadSingleFile(video_link: str, write_desc=False, best_audio=False, download_subtitles=False) -> tuple[bool, str]:
     """
     Description:
         Download one youtube video.
@@ -71,7 +74,7 @@ def downloadSingleFile(video_link: str, write_desc=False, best_audio=False) -> t
         video_link = input().strip()
         print("")
     
-    folderName = ytc.downloadSingleVideo(video_link=video_link, write_desc=write_desc, best_audio=best_audio)
+    folderName = ytc.downloadSingleVideo(video_link=video_link, write_desc=write_desc, best_audio=best_audio, download_subtitles=download_subtitles)
     
     continueChoice = tui.yesNoQuestion("Download another video?")
     print("")
@@ -79,7 +82,7 @@ def downloadSingleFile(video_link: str, write_desc=False, best_audio=False) -> t
     return continueChoice != 0, folderName
 
 
-def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=True, best_audio=False, show_playlist_table=False) -> tuple[bool, str]:
+def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=True, best_audio=False, show_playlist_table=False, download_subtitles=False) -> tuple[bool, str]:
     """
     Description:
         Downloads one or more videos from a youtube playlist.
@@ -107,7 +110,7 @@ def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=Tr
         playlist_link = input().strip()
         print("")
     
-    folderName = ytc.downloadYoutubePlaylist(playlist_link, from_video, to_video, write_desc=write_desc, best_audio=best_audio, show_playlist_table=show_playlist_table)
+    folderName = ytc.downloadYoutubePlaylist(playlist_link, from_video, to_video, write_desc=write_desc, best_audio=best_audio, show_playlist_table=show_playlist_table, download_subtitles=download_subtitles)
     
     continueChoice = tui.yesNoQuestion("Download another playlist?")
     print("")
@@ -146,6 +149,11 @@ def run():
         write_desc = True
         sys.argv.remove("-d") if "-d" in sys.argv else sys.argv.remove("--description")
     
+    download_subtitles = False
+    if any(arg in ("-s", "--subtitles") for arg in sys.argv):
+        download_subtitles = True
+        sys.argv.remove("-s") if "-s" in sys.argv else sys.argv.remove("--subtitles")
+    
     if choice != -999:
         downloadBestAudio = False
         if any(arg in ("-ao", "--audio-only") for arg in sys.argv):
@@ -177,17 +185,17 @@ def run():
         
         while True:
             if choice == 1:
-                continueOption, folderName = downloadSingleFile(linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio)
+                continueOption, folderName = downloadSingleFile(linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles)
             
             elif choice == 2:
-                folderName = ytc.downloadMultipleYoutubeVideos(write_desc=write_desc, best_audio=downloadBestAudio)
+                folderName = ytc.downloadMultipleYoutubeVideos(write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles)
                 continueOption = False
             
             elif choice == 3:
                 if len(sys.argv) > 4:
-                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, from_video=int(sys.argv[3]), to_video=int(sys.argv[4]), write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable)
+                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, from_video=int(sys.argv[3]), to_video=int(sys.argv[4]), write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles)
                 else:
-                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable)
+                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles)
             
             else:
                 console.print("[warning1]Invalid choice. Exiting...[/]")
@@ -197,10 +205,22 @@ def run():
             if not continueOption:
                 console.print("[normal1][normal2]Opening[/] the [exists]download directory[/] and [normal2]terminating[/] the script...[/]")
                 
-                if listOfFiles := glob(os.path.join(os.path.dirname(__file__), "downloads", folderName, "*.m[p4][4a]")):
-                    os.system(f"explorer /select, \"{max(listOfFiles, key=os.path.getctime)}\"")
+                download_path = os.path.join(os.path.dirname(__file__), "downloads", folderName)
+                if listOfFiles := glob(os.path.join(download_path, "*.m[p4][4a]")):
+                    newest_file = max(listOfFiles, key=os.path.getctime)
+                    if sys.platform == "win32":
+                        os.system(f"explorer /select, \"{newest_file}\"")
+                    elif sys.platform == "darwin":
+                        os.system(f"open -R \"{newest_file}\"")
+                    else:
+                        os.system(f"xdg-open \"{download_path}\"")
                 else:
-                    os.startfile(os.path.join(os.path.dirname(__file__), "downloads", folderName))
+                    if sys.platform == "win32":
+                        os.startfile(download_path)
+                    elif sys.platform == "darwin":
+                        os.system(f"open \"{download_path}\"")
+                    else:
+                        os.system(f"xdg-open \"{download_path}\"")
                 
                 break
             
