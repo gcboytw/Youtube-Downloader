@@ -32,5 +32,6 @@
 ### 錯誤修正 (Bug Fixes)
 - **跨平台相容性修正**：
     - 修正了 `main.py` 在 macOS 上執行 `os.startfile` 會報錯的問題（現在支援 Windows/macOS/Linux 自動切換）。
-    - 移除了 `youtubeCore.py` 中硬編碼的 Windows Node.js 路徑，改由系統自動尋找，避免在 Mac 上執行出錯。
+    - 針對 `yt-dlp` 預設僅啟用 Deno 的警告（No supported JavaScript runtime could be found），在全案（`youtubeCore.py`, `streamsHelper.py`, `guiService.py`, `downloadHelper.py`）中明確指定使用 Node.js 執行階段。
+    - 採用 `{"node": {}}` 通用字典格式，移除 `guiService.py` 中硬編碼的 Windows 路徑，確保在 Windows 及 macOS 上皆能自動尋找路徑並正常執行。
 - **修正字幕 API 呼叫**：修正了 `downloadHelper.py` 中錯誤的 `YouTubeTranscriptApi` 方法呼叫，恢復字幕下載功能。

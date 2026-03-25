@@ -377,6 +377,7 @@ def parseAndSelectStreams(video_number, video_link, video_id, yt_extra_opts=None
 
     yt_opts = {
         "quiet": True, "consoletitle": True, "noplaylist": True,
+        "js_runtimes": {"node": {}},
     }
     
     if yt_extra_opts:

@@ -97,6 +97,7 @@ def get_streams(url: str) -> dict:
         "quiet": True,
         "consoletitle": True,
         "noplaylist": True,
+        "js_runtimes": {"node": {}},
     }
     
     try:
@@ -168,6 +169,7 @@ def get_playlist(url: str) -> dict:
         "noprogress": True,
         "consoletitle": True,
         "extract_flat": True,
+        "js_runtimes": {"node": {}},
         # "impersonate": IMPERSONATE_TARGET, "remote_components": ["ejs:github"], // Slows down extraction
     }
     
@@ -238,11 +240,7 @@ def start_download(url: str, format_ids: str, audio_only: bool = False, write_de
             "noprogress": True,
             "progress_hooks": [web_progress_hook],
             "outtmpl": os.path.join(download_location, "%(title)s.%(ext)s"),
-            "js_runtimes": {
-                "node": {
-                    "executable": r"C:\Program Files\nodejs\node.exe"
-                }
-            },
+            "js_runtimes": {"node": {}},
             # Impersonation to bypass 403 errors
             # "impersonate": IMPERSONATE_TARGET, "remote_components": ["ejs:github"],
         }
@@ -301,11 +299,7 @@ def start_playlist_download(playlist_url: str, entries: list[dict], audio_only: 
             "consoletitle": True,
             "extract_flat": True,
             "impersonate": IMPERSONATE_TARGET, "remote_components": ["ejs:github"],
-            "js_runtimes": {
-                "node": {
-                    "executable": r"C:\Program Files\nodejs\node.exe"
-                }
-            }
+            "js_runtimes": {"node": {}}
         }
         
         try:
@@ -338,11 +332,7 @@ def start_playlist_download(playlist_url: str, entries: list[dict], audio_only: 
                     "progress_hooks": [web_progress_hook],
                     "outtmpl": os.path.join(download_location, f"({index}). %(title)s.%(ext)s"),
                     "impersonate": IMPERSONATE_TARGET, "remote_components": ["ejs:github"],
-                    "js_runtimes": {
-                        "node": {
-                            "executable": r"C:\Program Files\nodejs\node.exe"
-                        }
-                    }
+                    "js_runtimes": {"node": {}}
                 }
                 
                 if audio_only:
@@ -426,11 +416,7 @@ def start_batch_download(links: list[str], audio_only: bool = False, write_desc:
                     "progress_hooks": [web_progress_hook],
                     "outtmpl": os.path.join(download_location, "%(title)s.%(ext)s"),
                     "impersonate": IMPERSONATE_TARGET, "remote_components": ["ejs:github"],
-                    "js_runtimes": {
-                        "node": {
-                            "executable": r"C:\Program Files\nodejs\node.exe"
-                        }
-                    }
+                    "js_runtimes": {"node": {}}
                 }
                 
                 if audio_only:

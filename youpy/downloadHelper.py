@@ -243,6 +243,7 @@ def downloadFromYoutube(yt_opts: dict[str, object], meta: dict[str, object], fil
         "concurrent_fragment_downloads": "5",
         "compat_opts": {"no-keep-subs"},
         "merge_output_format": "mp4",
+        "js_runtimes": {"node": {}},
     }
     
     # if "postprocessor_args" not in yt_opts:
