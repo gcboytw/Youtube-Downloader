@@ -1,77 +1,87 @@
-# YouTube Downloader with `yt-dlp`
+# YouPy - YouTube Downloader (Yt-Dlp Powered)
 
-This is a YouTube downloader utility powered by `yt-dlp`. Unlike `pytube`, `yt-dlp` offers improved stability and reliability in downloading YouTube videos, with an active community maintaining its development.
+一個基於 `yt-dlp` 的高效 YouTube 下載工具，支援命令列操作與多種實用功能。本專案目前已遷移至 `uv` 進行套件管理。
 
-![Video Download](https://github.com/Ryen-042/Youtube-Downloader-Yt-Dlp/blob/main/images/video-download.gif?raw=true)
+---
 
-## Why `yt-dlp`?
+## ✨ 主要功能
 
-When I used to download YouTube videos, my go-to module was `pytube`. One significant downside, though, was the time it took to fix issues caused by changes in the YouTube API. When I really wanted to download videos, this delay frequently left me waiting for module updates, which took a long time. Whenever this occurred, I had to look for fixes or workarounds to get the module back up and running. Fortunately, the helpful folks in the project's issues section helped me most of the time, but it was still a hassle.
+- **多模式下載**：支援單一影片、播放清單 (Playlist) 以及從檔案讀取連結進行批次下載。
+- **字幕抓取**：支援自動偵測並提取 YouTube 字幕 (srt 格式)，優先抓取繁體中文。
+- **高品質音訊**：可選擇音訊模式 (`-ao`)，自動下載最高畫質音訊流。
+- **多平台支援**：完美相容 Windows、macOS 與 Linux，自動開啟下載資料夾。
+- **終端機預覽**：支援在終端機顯示影片縮圖 (Thumbnail) 預覽。
+- **現代化管理**：使用 `uv` 進行極速套件同步與環境管理。
 
-`yt-dlp`, on the other hand, benefits from a large community that actively maintains and updates the library. With this support, any potential issues resulting from YouTube API changes are promptly addressed, ensuring a more reliable downloading experience.
+---
 
-## Features
+## 🚀 快速開始
 
-### Overview
+### 1. 安裝環境
 
-- Download audio and video streams in various formats and resolution options.
-- Automatically merge selected audio and video streams into a single file when selecting both streams.
-- Automatically include subtitles, video sections, video thumbnails, and other metadata with the downloaded video.
+請確保您的系統已安裝 [uv](https://github.com/astral-sh/uv)。
 
-### Download Modes
+```bash
+# Clone 專案後進入目錄
+git clone https://github.com/Ryen-042/Youtube-Downloader-Yt-Dlp
+cd Youtube-Downloader-Yt-Dlp
 
-- **Single Video**: Download a single YouTube video (script mode `1`).
-- **Batch Download**: Download videos from links listed in `video-links.txt` (script mode `2`).
-- **Playlist Download**: Download videos from a YouTube playlist (script mode `3`).
-- **Terminal Input**: Download videos by entering links directly in the terminal (script mode `4`).
-- **Audio Only**: Download the highest quality audio stream available without additional input (use `--audio-only` or `-ao`).
+# 同步環境與相依套件
+uv sync
+```
 
-### Interface
+### 2. 下載影片
 
-- Maintain a download history to prevent duplicate downloads.
-- Display a custom-made progress bar for multi-file downloads.
-- Display video thumbnails in the terminal (use `--show-thumbnail` or `-st`).
+您可以直接使用 `uv run` 呼叫執行檔：
 
-## Getting Started
+```bash
+# 啟動互動式選單
+uv run youpy
 
-1. Clone the repository:
+# 下載單一影片（模式 1）
+uv run youpy 1 "https://www.youtube.com/watch?v=..."
 
-    ```bash
-    git clone https://github.com/Ryen-042/Youtube-Downloader-Yt-Dlp.git
-    ```
+# 下載單一影片 + 字幕
+uv run youpy 1 "網址" -s
 
-2. Install the required dependencies:
+# 僅下載最高音質（不經詢問）
+uv run youpy 1 "網址" -ao
 
-    ```bash
-    pip install -r requirements.txt
-    ```
-    Or use the `make` command:
+# 僅下載字幕（不經詢問，跳過下載影片）
+uv run youpy 1 "網址" -so
+```
 
-    ```bash
-    make install-reqs
-    ```
+---
 
-## Usage
+## 🛠️ 命令列參數說明
 
-You can run this script either interactively or with command-line arguments to skip input prompts.
+| 參數 | 完整名稱 | 說明 |
+| :--- | :--- | :--- |
+| `-s` | `--subtitles` | 下載影片字幕/逐字稿。 |
+| `-so` | `--subtitles-only` | **僅下載字幕**，跳過影片/音訊下載。 |
+| `-ao` | `--audio-only` | 下載最高畫質音訊流，不下載影片。 |
+| `-d` | `--description` | 同步存儲影片說明為文字檔。 |
+| `-st` | `--show-thumbnails` | 在終端機顯示影片縮圖。 |
+| `-spt` | `--show-playlist-table` | 在下載播放清單前顯示影片列表。 |
+| `-h` | `--help` | 顯示說明訊息。 |
 
-- **Interactive Mode**: 
+---
 
-    ```bash
-    python main.py
-    ```
+## 📂 專案結構
 
-- **Command-Line Mode**:
+- `youpy/`：核心程式碼目錄。
+  - `main.py`：程式入口點。
+  - `youtubeCore.py`：基於 `yt-dlp` 的下載核心。
+  - `common.py`：共用工具與 Rich Console 設定。
+- `pyproject.toml`：專案配置與套件管理。
+- `change.md`：開發變更歷程。
 
-    ```bash
-    python main.py [script_mode] [youtube_link] [start_video_number] [end_video_number]
-    ```
+---
 
-## Makefile Commands
+## 🧑‍💻 開發者資訊
 
-The Makefile includes several useful commands for running, installing, and cleaning up the project:
+- **作者**：Ahmed Tarek
+- **環境需求**：Python >= 3.10
+- **開發工具**：整合 `ruff` 與 `flake8`。
 
-- `make run`: Run the script.
-- `make install`: Install the project from the source files.
-- `make install-reqs`: Install the required dependencies.
-- `make clean`: Remove the `__pycache__` and build folders.
+如果您有任何建議或發現 Bug，歡迎提交 Issue 或 Pull Request！

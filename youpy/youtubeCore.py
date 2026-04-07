@@ -8,7 +8,7 @@ import downloadHelper as dh
 import streamsHelper as sh
 
 
-def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, download_subtitles=False) -> str:
+def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, download_subtitles=False, subtitles_only=False) -> str:
     """
     Description:
         Downloads a single youtube video or audio file.
@@ -53,9 +53,9 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, dow
     }
     dh.ProgressBar.enable_progress_bar = True
     
-    if best_audio:
+    if best_audio or subtitles_only:
         yt_extra_opts |= {
-            "format": "bestaudio",
+            "format": "bestaudio" if not subtitles_only else "best",
             "quiet": True,
             "consoletitle": True,
             "noplaylist": True
@@ -64,6 +64,12 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, dow
         with yt_dlp.YoutubeDL(yt_extra_opts) as ydl:
             # Extract information before downloading
             meta = ydl.extract_info(video_link, download=False)
+            
+            if subtitles_only:
+                filename = yt_dlp.utils.sanitize_filename(meta["title"])
+                dh._downloadSubtitles(meta["id"], downloadLocation, filename)
+                return folderName
+
             download_dict = {"yt_opts": yt_extra_opts, "meta": meta, "fileExtension": "m4a", "size": meta.get('filesize', None) or meta.get("filesize_approx")}  # type:ignore
     
     else:
@@ -89,7 +95,7 @@ def downloadSingleVideo(video_link: str, write_desc=False, best_audio=False, dow
     return folderName
 
 
-def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_desc=False, best_audio=False, show_playlist_table=False, download_subtitles=False) -> str:
+def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_desc=False, best_audio=False, show_playlist_table=False, download_subtitles=False, subtitles_only=False) -> str:
     """
     Description:
         Downloads one or more videos from a youtube playlist.
@@ -141,7 +147,7 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
         c.execute("SELECT * FROM History WHERE video_id = ?", (entry["id"],))
         results.append(c.fetchone())
         entry["downloaded"] = results[-1] is not None
-
+    
     if show_playlist_table:
         console.print("[normal1]Availabe video in the playlist:[/]\n")
         sh.printPlaylistTable(playlistEntries)
@@ -155,7 +161,7 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
     totalSize     = 0.0
     totalDuration = 0.0
     
-    if best_audio:
+    if best_audio or (subtitles_only and len(playlistEntries) > 1):
         dh.ProgressBar.enable_progress_bar = True
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
@@ -180,9 +186,9 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
                 ],
             }
             
-            if best_audio:
+            if best_audio or subtitles_only:
                 yt_extra_opts |= {
-                    "format": "bestaudio",
+                    "format": "bestaudio" if not subtitles_only else "best",
                     "quiet": True,
                     "consoletitle": True,
                     "noplaylist": True
@@ -191,6 +197,12 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
                 with yt_dlp.YoutubeDL(yt_extra_opts) as ydl:
                     # Extract information before downloading
                     meta = ydl.extract_info(video_link, download=False)
+                    
+                    if subtitles_only:
+                        filename = yt_dlp.utils.sanitize_filename(meta["title"])
+                        dh._downloadSubtitles(meta["id"], downloadLocation, filename)
+                        continue
+
                     download_dict = {"yt_opts": yt_extra_opts, "meta": meta, "fileExtension": "m4a", "size": meta.get('filesize', None) or meta.get("filesize_approx")}  # type:ignore
             else:
                 download_dict = sh.parseAndSelectStreams(i, video_link, video_id, yt_extra_opts)
@@ -230,7 +242,7 @@ def downloadYoutubePlaylist(playlist_link: str, start_from=0, end_with=0, write_
     return folderName
 
 
-def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, best_audio=False, download_subtitles=False) -> str:
+def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, best_audio=False, download_subtitles=False, subtitles_only=False) -> str:
     """
     Description:
         Download youtube videos with the links from the specified file.
@@ -266,7 +278,7 @@ def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, 
     conn = dh.initDatabase()
     c = conn.cursor()
     
-    if best_audio:
+    if best_audio or (subtitles_only and len(video_links) > 1):
         dh.ProgressBar.enable_progress_bar = True
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
@@ -287,9 +299,9 @@ def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, 
                 "progress_hooks": [dh.ProgressBar.progressBarHook],
             }
             
-            if best_audio:
+            if best_audio or subtitles_only:
                 yt_extra_opts |= {
-                    "format": "bestaudio",
+                    "format": "bestaudio" if not subtitles_only else "best",
                     "quiet": True,
                     "consoletitle": True,
                     "noplaylist": True
@@ -298,6 +310,12 @@ def downloadMultipleYoutubeVideos(filename="video-links.txt", write_desc=False, 
                 with yt_dlp.YoutubeDL(yt_extra_opts) as ydl:
                     # Extract information before downloading
                     meta = ydl.extract_info(video_link, download=False)
+                    
+                    if subtitles_only:
+                        filename_sanitized = yt_dlp.utils.sanitize_filename(meta["title"])
+                        dh._downloadSubtitles(meta["id"], downloadLocation, filename_sanitized)
+                        continue
+
                     download_dict = {"yt_opts": yt_extra_opts, "meta": meta, "fileExtension": "m4a", "size": meta.get('filesize', None) or meta.get("filesize_approx")}  # type:ignore
             else:
                 download_dict = sh.parseAndSelectStreams(i, video_link, video_id, yt_extra_opts)

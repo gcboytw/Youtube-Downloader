@@ -1,6 +1,10 @@
-"""This is the main entry point for the entire script."""
-
 import sys
+import os
+from glob import glob
+
+# 將當前目錄加入路徑，確保作為套件執行時也能抓到同級檔案
+sys.path.append(os.path.dirname(__file__))
+
 from common import console
 
 
@@ -29,6 +33,8 @@ Options/Flags:
 
     '[normal2]-s[/]' or '[normal2]--subtitles[/]'   -> Download the video [normal2]subtitles/transcript[/] if available.
     
+    '[normal2]-so[/]' or '[normal2]--subtitles-only[/]' -> [normal2]Only[/] download the subtitles/transcript [normal2]without[/] downloading the video/audio.
+    
     '[normal2]-h[/]' or '[normal2]--help[/]' -> Shows this help message and exit.
 
     '[normal2]-st[/]' or '[normal2]--show-thumbnails[/]' -> Prints [normal2]video thumbnail[/] to the console.
@@ -38,21 +44,15 @@ Options/Flags:
     
     sys.exit(0)
 
-import os
-from glob import glob
-
-sys.path.append(os.path.dirname(__file__))
-sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "youtube-transcript-api"))
-
 import downloadHelper as dh
 import youtubeCore as ytc
 import tui
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__))))
+os.chdir(os.path.normpath(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "downloads"), exist_ok=True)
 
 
-def downloadSingleFile(video_link: str, write_desc=False, best_audio=False, download_subtitles=False) -> tuple[bool, str]:
+def downloadSingleFile(video_link: str, write_desc=False, best_audio=False, download_subtitles=False, subtitles_only=False) -> tuple[bool, str]:
     """
     Description:
         Download one youtube video.
@@ -74,7 +74,7 @@ def downloadSingleFile(video_link: str, write_desc=False, best_audio=False, down
         video_link = input().strip()
         print("")
     
-    folderName = ytc.downloadSingleVideo(video_link=video_link, write_desc=write_desc, best_audio=best_audio, download_subtitles=download_subtitles)
+    folderName = ytc.downloadSingleVideo(video_link=video_link, write_desc=write_desc, best_audio=best_audio, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
     
     continueChoice = tui.yesNoQuestion("Download another video?")
     print("")
@@ -82,7 +82,7 @@ def downloadSingleFile(video_link: str, write_desc=False, best_audio=False, down
     return continueChoice != 0, folderName
 
 
-def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=True, best_audio=False, show_playlist_table=False, download_subtitles=False) -> tuple[bool, str]:
+def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=True, best_audio=False, show_playlist_table=False, download_subtitles=False, subtitles_only=False) -> tuple[bool, str]:
     """
     Description:
         Downloads one or more videos from a youtube playlist.
@@ -110,7 +110,7 @@ def downloadPlaylist(playlist_link: str, from_video=0, to_video=0, write_desc=Tr
         playlist_link = input().strip()
         print("")
     
-    folderName = ytc.downloadYoutubePlaylist(playlist_link, from_video, to_video, write_desc=write_desc, best_audio=best_audio, show_playlist_table=show_playlist_table, download_subtitles=download_subtitles)
+    folderName = ytc.downloadYoutubePlaylist(playlist_link, from_video, to_video, write_desc=write_desc, best_audio=best_audio, show_playlist_table=show_playlist_table, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
     
     continueChoice = tui.yesNoQuestion("Download another playlist?")
     print("")
@@ -154,6 +154,12 @@ def run():
         download_subtitles = True
         sys.argv.remove("-s") if "-s" in sys.argv else sys.argv.remove("--subtitles")
     
+    subtitles_only = False
+    if any(arg in ("-so", "--subtitles-only") for arg in sys.argv):
+        subtitles_only = True
+        download_subtitles = True
+        sys.argv.remove("-so") if "-so" in sys.argv else sys.argv.remove("--subtitles-only")
+    
     if choice != -999:
         downloadBestAudio = False
         if any(arg in ("-ao", "--audio-only") for arg in sys.argv):
@@ -185,17 +191,17 @@ def run():
         
         while True:
             if choice == 1:
-                continueOption, folderName = downloadSingleFile(linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles)
+                continueOption, folderName = downloadSingleFile(linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
             
             elif choice == 2:
-                folderName = ytc.downloadMultipleYoutubeVideos(write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles)
+                folderName = ytc.downloadMultipleYoutubeVideos(write_desc=write_desc, best_audio=downloadBestAudio, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
                 continueOption = False
             
             elif choice == 3:
                 if len(sys.argv) > 4:
-                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, from_video=int(sys.argv[3]), to_video=int(sys.argv[4]), write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles)
+                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, from_video=int(sys.argv[3]), to_video=int(sys.argv[4]), write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
                 else:
-                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles)
+                    continueOption, folderName = downloadPlaylist(playlist_link=linkFromTerminalArgument, write_desc=write_desc, best_audio=downloadBestAudio, show_playlist_table=showPlaylistTable, download_subtitles=download_subtitles, subtitles_only=subtitles_only)
             
             else:
                 console.print("[warning1]Invalid choice. Exiting...[/]")

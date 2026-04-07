@@ -1,7 +1,0 @@
-yt-dlp[default,curl-cffi]
-questionary
-rich
-climage
-playsound==1.2.2
-flask
-youtube-transcript-api

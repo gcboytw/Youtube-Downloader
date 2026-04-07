@@ -86,3 +86,5 @@ youpy/video-links.txt
 
 # Unwanted files
 *.part
+# Temporary backup
+xx/

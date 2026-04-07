@@ -1,0 +1,50 @@
+[project]
+name = "youpy"
+version = "0.1.0"
+description = "A simple command line tool for downloading from YouTube powered by yt-dlp."
+readme = "README.md"
+authors = [
+  { name = "Ahmed Tarek", email = "ahmedtarek4377@gamil.com" }
+]
+keywords = ["Python", "YouTube", "yt-dlp", "download", "cli"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "climage>=0.2.2",
+    "flask>=3.1.3",
+    "playsound==1.2.2",
+    "questionary>=2.1.1",
+    "rich>=14.3.3",
+    "youtube-transcript-api>=1.2.4",
+    "yt-dlp[curl-cffi,default]>=2026.3.17",
+]
+
+[project.urls]
+Homepage = "https://github.com/Ryen-042/Youtube-Downloader-Yt-Dlp"
+
+[project.scripts]
+youpy = "youpy.main:run"
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+    "ruff>=0.15.9",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["youpy"]
